@@ -8,6 +8,8 @@ return [
     |--------------------------------------------------------------------------
     */
 
+    'contact_email' => env('CONTACT_EMAIL', 'contact@edocumentare.md'),
+
     'admin_emails' => array_values(array_filter(array_map(
         fn (string $email): string => strtolower(trim($email)),
         explode(',', (string) env('ADMIN_EMAILS', ''))

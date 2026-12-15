@@ -8,10 +8,12 @@ use Illuminate\View\Component;
 
 /**
  * Afișează widgetul CAPTCHA activ (Turnstile sau reCAPTCHA) și scriptul lui.
+ *
+ * $callback este numele unei funcții JavaScript globale apelate când utilizatorul rezolvă provocarea.
  */
 class Captcha extends Component
 {
-    public function __construct(private CaptchaVerifier $verifier) {}
+    public function __construct(private CaptchaVerifier $verifier, public ?string $callback = null) {}
 
     public function render(): View
     {
