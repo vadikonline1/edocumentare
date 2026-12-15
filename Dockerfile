@@ -17,8 +17,8 @@ COPY vite.config.js ./
 COPY resources ./resources
 RUN npm run build
 
-# 3) Imaginea finală: PHP 8.5 + Apache, document root în public/
-FROM php:8.5-apache
+# 3) Imaginea finală: PHP 8.6 + Apache, document root în public/
+FROM php:8.6-apache
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libzip-dev libicu-dev \
     && docker-php-ext-install pdo_mysql zip intl bcmath opcache \

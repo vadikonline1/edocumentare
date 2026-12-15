@@ -129,7 +129,7 @@ Cerința: aplicația trebuie să ruleze atât în Docker, cât și pe shared hos
 - Baza de date: MySQL 8 în Docker și pe shared hosting. SQLite rămâne pentru dezvoltare locală.
 
 **Docker** (fișiere în repo):
-- `Dockerfile`: multi-stage. Dependențele PHP fără dev, build Vite într-un stage separat, imaginea finală `php:8.5-apache` cu document root în `public/`.
+- `Dockerfile`: multi-stage. Dependențele PHP fără dev, build Vite într-un stage separat, imaginea finală `php:8.6-apache` cu document root în `public/`.
 - `docker-compose.yml`: servicii `app`, `worker` (`queue:work`), `scheduler` (`schedule:run` la minut), `mysql` 8.4.
 - `.dockerignore` exclude `.env`, `vendor`, `node_modules` și `.git`, ca secretele să nu ajungă în imagine.
 - **Stare**: `docker compose config` validează. Nu am putut construi imaginea în sesiune, pentru că daemon-ul Docker nu rulează aici. Build-ul real trebuie verificat pe mașina ta sau în CI.
