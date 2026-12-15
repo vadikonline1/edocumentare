@@ -9,7 +9,7 @@ COPY . .
 RUN composer dump-autoload --optimize --no-dev --no-scripts
 
 # 2) Assets frontend (Vite), fără Node în imaginea finală
-FROM node:22-alpine AS assets
+FROM node:24-alpine AS assets
 WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm ci
@@ -17,8 +17,8 @@ COPY vite.config.js ./
 COPY resources ./resources
 RUN npm run build
 
-# 3) Imaginea finală: PHP 8.3 + Apache, document root în public/
-FROM php:8.3-apache
+# 3) Imaginea finală: PHP 8.5 + Apache, document root în public/
+FROM php:8.5-apache
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libzip-dev libicu-dev \
     && docker-php-ext-install pdo_mysql zip intl bcmath opcache \
