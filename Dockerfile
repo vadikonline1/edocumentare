@@ -1,7 +1,14 @@
 # syntax=docker/dockerfile:1
 
-# 1) Dependențele PHP (fără dev), pentru producție
-FROM composer:2 AS vendor
+# 1) Dependențele PHP (fără dev), pentru producție.
+#    Stage-ul rulează pe același PHP și aceleași extensii ca imaginea finală, altfel
+#    composer refuză lock-ul (filament/support cere ext-intl, iar imaginea composer:2 nu o are).
+FROM php:8.6-cli AS vendor
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libzip-dev libicu-dev unzip \
+    && docker-php-ext-install intl zip \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /app
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction
@@ -19,9 +26,11 @@ RUN npm run build
 
 # 3) Imaginea finală: PHP 8.6 + Apache, document root în public/
 FROM php:8.6-apache
+# opcache nu se mai instalează cu docker-php-ext-install: build-ul eșuează la
+# "cp: cannot stat 'modules/*'" (vezi CI, job build). composer.lock nu cere ext-opcache.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libzip-dev libicu-dev \
-    && docker-php-ext-install pdo_mysql zip intl bcmath opcache \
+    && docker-php-ext-install pdo_mysql zip intl bcmath \
     && rm -rf /var/lib/apt/lists/*
 
 RUN a2enmod rewrite \
