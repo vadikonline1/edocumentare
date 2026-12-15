@@ -118,3 +118,30 @@ Fazele 1–4 se pot face fără să atingem site-ul WP. Faza 5–6 e riscul de S
 3. **Acces Paynet** (cont merchant + sandbox) și documentația API primită de la ei.
 4. **Acces amoCRM** (integrare cu client_id/secret) și lista câmpurilor folosite.
 5. **Lista URL-urilor WP** (sitemap.xml exportat) și ce pluginuri ai pe site.
+
+## 11. Deploy: Docker și shared hosting
+
+Cerința: aplicația trebuie să ruleze atât în Docker, cât și pe shared hosting. Consecințele de arhitectură:
+
+**Ce cer Laravel 13 și aplicația** (din `vendor/laravel/framework/composer.json` și `composer.json`):
+- PHP ^8.3 și extensiile ctype, filter, hash, mbstring, openssl, session, tokenizer. Toate sunt standard pe shared hosting cu PHP 8.3 (cPanel).
+- Driver-ele implicite sunt `database` pentru sesiune, cache și coadă. **Nu e nevoie de Redis.** Horizon cere Redis, deci nu îl folosim pe shared hosting. Dacă volumul crește, îl adăugăm doar pe Docker.
+- Baza de date: MySQL 8 în Docker și pe shared hosting. SQLite rămâne pentru dezvoltare locală.
+
+**Docker** (fișiere în repo):
+- `Dockerfile`: multi-stage. Dependențele PHP fără dev, build Vite într-un stage separat, imaginea finală `php:8.3-apache` cu document root în `public/`.
+- `docker-compose.yml`: servicii `app`, `worker` (`queue:work`), `scheduler` (`schedule:run` la minut), `mysql` 8.4.
+- `.dockerignore` exclude `.env`, `vendor`, `node_modules` și `.git`, ca secretele să nu ajungă în imagine.
+- **Stare**: `docker compose config` validează. Nu am putut construi imaginea în sesiune, pentru că daemon-ul Docker nu rulează aici. Build-ul real trebuie verificat pe mașina ta sau în CI.
+
+**Shared hosting (cPanel)**:
+- Document root: setezi în cPanel domeniul să arate spre `~/edocumentare/public`. Codul rămâne în afara `public_html`.
+- Dependențele PHP se instalează local (`composer install --no-dev --optimize-autoloader`) și se urcă împreună cu `vendor/`. Serverul nu are nevoie de Composer. Dacă ai SSH și Composer, poți instala direct pe server.
+- Assets-urile Vite se construiesc local (`npm run build`) și se urcă `public/build/`. Nu e nevoie de Node pe server.
+- Cron la fiecare minut: `php ~/edocumentare/artisan schedule:run` și `php ~/edocumentare/artisan queue:work --stop-when-empty --max-time=55` (coada procesată prin cron, fiindcă shared hosting-ul nu rulează procese în fundal).
+- Permisiuni de scriere pentru `storage/` și `bootstrap/cache/`.
+- `.env` se creează pe server, nu se urcă din repo.
+
+**Implicație pentru alias-uri email și amoCRM**: providerul de mail trebuie să aibă API accesibil din ambele medii (ieșire HTTPS). Shared hosting-ul permite de obicei apeluri HTTPS outbound, dar trebuie verificat.
+
+**Ce nu știu încă**: versiunea PHP a shared hosting-ului tău (trebuie să fie 8.3 sau mai nou), tipul de cPanel și dacă ai SSH. Întreabă-ți providerul sau spune-mi tu, și verific.

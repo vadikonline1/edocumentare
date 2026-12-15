@@ -1,0 +1,58 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8080:80"
+    env_file: .env
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: edocumentare
+      DB_USERNAME: edocumentare
+      DB_PASSWORD: ${DB_PASSWORD:?Setează DB_PASSWORD în .env}
+    depends_on:
+      - mysql
+
+  # Coada de job-uri (amoCRM, Paynet, alias-uri email). Fără Redis: driver „database”.
+  worker:
+    build: .
+    command: php artisan queue:work --tries=3 --sleep=3
+    env_file: .env
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: edocumentare
+      DB_USERNAME: edocumentare
+      DB_PASSWORD: ${DB_PASSWORD:?Setează DB_PASSWORD în .env}
+    depends_on:
+      - mysql
+
+  # Scheduler: rulează schedule:run în fiecare minut (pe shared hosting același lucru se face cu cron).
+  scheduler:
+    build: .
+    command: sh -c 'while true; do php artisan schedule:run --no-interaction; sleep 60; done'
+    env_file: .env
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: edocumentare
+      DB_USERNAME: edocumentare
+      DB_PASSWORD: ${DB_PASSWORD:?Setează DB_PASSWORD în .env}
+    depends_on:
+      - mysql
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: edocumentare
+      MYSQL_USER: edocumentare
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Setează DB_PASSWORD în .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Setează DB_ROOT_PASSWORD în .env}
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+volumes:
+  mysql-data:
