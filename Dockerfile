@@ -26,9 +26,11 @@ RUN npm run build
 
 # 3) Imaginea finală: PHP 8.6 + Apache, document root în public/
 FROM php:8.6-apache
+# opcache nu se mai instalează cu docker-php-ext-install: build-ul eșuează la
+# "cp: cannot stat 'modules/*'" (vezi CI, job build). composer.lock nu cere ext-opcache.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libzip-dev libicu-dev \
-    && docker-php-ext-install pdo_mysql zip intl bcmath opcache \
+    && docker-php-ext-install pdo_mysql zip intl bcmath \
     && rm -rf /var/lib/apt/lists/*
 
 RUN a2enmod rewrite \
