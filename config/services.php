@@ -28,6 +28,28 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Protecție anti-bot (CAPTCHA)
+    |--------------------------------------------------------------------------
+    | provider: „turnstile” sau „recaptcha”. Cheile lipsă fac verificarea să
+    | eșueze în producție; în local și testing verificarea e ocolită.
+    */
+
+    'captcha' => [
+        'provider' => env('CAPTCHA_PROVIDER', 'turnstile'),
+    ],
+
+    'recaptcha' => [
+        'site_key' => env('RECAPTCHA_SITE_KEY'),
+        'secret' => env('RECAPTCHA_SECRET'),
+    ],
+
+    'turnstile' => [
+        'site_key' => env('TURNSTILE_SITE_KEY'),
+        'secret' => env('TURNSTILE_SECRET'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
