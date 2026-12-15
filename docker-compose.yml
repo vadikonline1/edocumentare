@@ -1,56 +1,66 @@
+# Secretele (DB_PASSWORD, DB_ROOT_PASSWORD, APP_KEY) se generează automat în .env,
+# de serviciul env-init, dacă lipsesc. Nu trebuie setate manual.
+
+x-app-env: &app-env
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    DB_CONNECTION: mysql
+    DB_HOST: mysql
+    DB_PORT: 3306
+    DB_DATABASE: edocumentare
+    DB_USERNAME: edocumentare
+  depends_on:
+    env-init:
+      condition: service_completed_successfully
+    mysql:
+      condition: service_healthy
+
 services:
+  env-init:
+    image: alpine:3.20
+    working_dir: /workspace
+    entrypoint: ["sh", "/usr/local/bin/ensure-env"]
+    volumes:
+      - ./:/workspace
+      - ./docker-ensure-env.sh:/usr/local/bin/ensure-env:ro
+    restart: "no"
+
   app:
     build: .
     ports:
       - "8080:80"
-    env_file: .env
-    environment:
-      DB_CONNECTION: mysql
-      DB_HOST: mysql
-      DB_PORT: 3306
-      DB_DATABASE: edocumentare
-      DB_USERNAME: edocumentare
-      DB_PASSWORD: ${DB_PASSWORD:?Setează DB_PASSWORD în .env}
-    depends_on:
-      - mysql
+    <<: *app-env
 
   # Coada de job-uri (amoCRM, Paynet, alias-uri email). Fără Redis: driver „database”.
   worker:
     build: .
     command: php artisan queue:work --tries=3 --sleep=3
-    env_file: .env
-    environment:
-      DB_CONNECTION: mysql
-      DB_HOST: mysql
-      DB_PORT: 3306
-      DB_DATABASE: edocumentare
-      DB_USERNAME: edocumentare
-      DB_PASSWORD: ${DB_PASSWORD:?Setează DB_PASSWORD în .env}
-    depends_on:
-      - mysql
+    <<: *app-env
 
   # Scheduler: rulează schedule:run în fiecare minut (pe shared hosting același lucru se face cu cron).
   scheduler:
     build: .
     command: sh -c 'while true; do php artisan schedule:run --no-interaction; sleep 60; done'
-    env_file: .env
-    environment:
-      DB_CONNECTION: mysql
-      DB_HOST: mysql
-      DB_PORT: 3306
-      DB_DATABASE: edocumentare
-      DB_USERNAME: edocumentare
-      DB_PASSWORD: ${DB_PASSWORD:?Setează DB_PASSWORD în .env}
-    depends_on:
-      - mysql
+    <<: *app-env
 
   mysql:
     image: mysql:8.4
+    env_file:
+      - path: .env
+        required: false
     environment:
       MYSQL_DATABASE: edocumentare
       MYSQL_USER: edocumentare
-      MYSQL_PASSWORD: ${DB_PASSWORD:?Setează DB_PASSWORD în .env}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Setează DB_ROOT_PASSWORD în .env}
+    depends_on:
+      env-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
     volumes:
       - mysql-data:/var/lib/mysql
 
