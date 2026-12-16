@@ -9,7 +9,10 @@ export default defineConfig({
             input: ['resources/css/app.css', 'resources/js/app.js'],
             refresh: true,
             fonts: [
-                bunny('Instrument Sans', {
+                bunny('Newsreader', {
+                    weights: [400, 500],
+                }),
+                bunny('IBM Plex Sans', {
                     weights: [400, 500, 600],
                 }),
             ],
