@@ -25,7 +25,7 @@ jobs:
       - name: Validate compose file
         run: docker compose config --quiet
 
-      - name: Test generarea secretelor
+      - name: Test generarea secretelor și încărcarea lor
         run: |
           set -eu
           work=$(mktemp -d)
@@ -34,8 +34,17 @@ jobs:
           sh docker-ensure-env.sh
           test -s "$SECRETS_DIR/db_password"
           test -s "$SECRETS_DIR/db_root_password"
-          grep -q "^export DB_PASSWORD='" "$SECRETS_DIR/app.env"
-          grep -q "^export APP_KEY='base64:" "$SECRETS_DIR/app.env"
+          grep -q '^DB_PASSWORD=.' "$SECRETS_DIR/app.env"
+          grep -q '^APP_KEY=base64:' "$SECRETS_DIR/app.env"
+          grep -q '^ADMIN_PASSWORD=.' "$SECRETS_DIR/app.env"
           before=$(cat "$SECRETS_DIR/app.env")
           sh docker-ensure-env.sh
           test "$before" = "$(cat "$SECRETS_DIR/app.env")"
+          # Variabilele setate de Compose nu sunt suprascrise de .env.
+          fake="$work/bin"
+          mkdir -p "$fake"
+          printf '#!/bin/sh\necho "$DB_CONNECTION"\n' > "$fake/docker-php-entrypoint"
+          chmod +x "$fake/docker-php-entrypoint"
+          sed "s#/run/secrets/app.env#$SECRETS_DIR/app.env#" docker-env-entrypoint.sh > "$work/entrypoint.sh"
+          got=$(PATH="$fake:$PATH" DB_CONNECTION=mysql sh "$work/entrypoint.sh" apache2-foreground)
+          test "$got" = "mysql"
