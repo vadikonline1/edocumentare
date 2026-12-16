@@ -1,16 +1,15 @@
-# Secretele (DB_PASSWORD, DB_ROOT_PASSWORD, APP_KEY) se generează automat în .env,
-# de serviciul env-init, dacă lipsesc. Nu trebuie setate manual.
+# Secretele (DB_PASSWORD, DB_ROOT_PASSWORD, APP_KEY) se generează de env-init, dacă lipsesc,
+# în volumul „secrets”. Containerele le citesc la pornire, nu la creare. Nu trebuie setate manual.
 
 x-app-env: &app-env
-  env_file:
-    - path: .env
-      required: false
   environment:
     DB_CONNECTION: mysql
     DB_HOST: mysql
     DB_PORT: 3306
     DB_DATABASE: edocumentare
     DB_USERNAME: edocumentare
+  volumes:
+    - secrets:/run/secrets:ro
   depends_on:
     env-init:
       condition: service_completed_successfully
@@ -22,9 +21,12 @@ services:
     image: alpine:3.20
     working_dir: /workspace
     entrypoint: ["sh", "/usr/local/bin/ensure-env"]
+    environment:
+      SECRETS_DIR: /secrets
     volumes:
       - ./:/workspace
       - ./docker-ensure-env.sh:/usr/local/bin/ensure-env:ro
+      - secrets:/secrets
     restart: "no"
 
   app:
@@ -47,22 +49,23 @@ services:
 
   mysql:
     image: mysql:8.4
-    env_file:
-      - path: .env
-        required: false
     environment:
       MYSQL_DATABASE: edocumentare
       MYSQL_USER: edocumentare
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+      MYSQL_PASSWORD_FILE: /run/secrets/db_password
     depends_on:
       env-init:
         condition: service_completed_successfully
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p$$MYSQL_ROOT_PASSWORD"]
+      test: ["CMD-SHELL", "mysqladmin ping -h127.0.0.1 -uroot -p\"$$(cat /run/secrets/db_root_password)\""]
       interval: 5s
       timeout: 3s
       retries: 20
     volumes:
       - mysql-data:/var/lib/mysql
+      - secrets:/run/secrets:ro
 
 volumes:
   mysql-data:
+  secrets:

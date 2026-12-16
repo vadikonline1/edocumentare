@@ -40,3 +40,14 @@ db_password=$(grep -E '^DB_PASSWORD=' "$ENV_FILE" | head -n1 | cut -d= -f2-)
 db_root_password=$(grep -E '^DB_ROOT_PASSWORD=' "$ENV_FILE" | head -n1 | cut -d= -f2-)
 set_if_missing MYSQL_PASSWORD "$db_password"
 set_if_missing MYSQL_ROOT_PASSWORD "$db_root_password"
+
+# Compose citește env_file la crearea containerelor, iar .env există abia după această
+# etapă, la primul deploy. Containerele citesc deci secretele din volumul „secrets”
+# (montat la SECRETS_DIR), la pornire.
+app_key=$(grep -E '^APP_KEY=' "$ENV_FILE" | head -n1 | cut -d= -f2-)
+SECRETS_DIR="${SECRETS_DIR:-/secrets}"
+mkdir -p "$SECRETS_DIR"
+printf '%s' "$db_root_password" > "$SECRETS_DIR/db_root_password"
+printf '%s' "$db_password" > "$SECRETS_DIR/db_password"
+printf "export DB_PASSWORD='%s'\nexport APP_KEY='%s'\n" "$db_password" "$app_key" > "$SECRETS_DIR/app.env"
+echo "Secretele sunt scrise în $SECRETS_DIR."

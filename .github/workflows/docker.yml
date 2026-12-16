@@ -24,3 +24,18 @@ jobs:
 
       - name: Validate compose file
         run: docker compose config --quiet
+
+      - name: Test generarea secretelor
+        run: |
+          set -eu
+          work=$(mktemp -d)
+          cp .env.example "$work/.env.example"
+          export ENV_FILE="$work/.env" SECRETS_DIR="$work/secrets"
+          sh docker-ensure-env.sh
+          test -s "$SECRETS_DIR/db_password"
+          test -s "$SECRETS_DIR/db_root_password"
+          grep -q "^export DB_PASSWORD='" "$SECRETS_DIR/app.env"
+          grep -q "^export APP_KEY='base64:" "$SECRETS_DIR/app.env"
+          before=$(cat "$SECRETS_DIR/app.env")
+          sh docker-ensure-env.sh
+          test "$before" = "$(cat "$SECRETS_DIR/app.env")"

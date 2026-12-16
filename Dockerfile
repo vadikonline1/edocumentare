@@ -43,4 +43,10 @@ COPY --from=assets /app/public/build ./public/build
 
 RUN chown -R www-data:www-data storage bootstrap/cache
 
+# Secretele vin din volumul /run/secrets (scris de env-init), încărcate la pornire.
+COPY docker-env-entrypoint.sh /usr/local/bin/docker-env-entrypoint
+RUN chmod +x /usr/local/bin/docker-env-entrypoint
+ENTRYPOINT ["docker-env-entrypoint"]
+CMD ["apache2-foreground"]
+
 EXPOSE 80
