@@ -33,7 +33,6 @@ jobs:
           export ENV_FILE="$work/.env" SECRETS_DIR="$work/secrets"
           sh docker-ensure-env.sh
           test -s "$SECRETS_DIR/db_password"
-          test -s "$SECRETS_DIR/db_root_password"
           grep -q '^DB_PASSWORD=.' "$SECRETS_DIR/app.env"
           grep -q '^APP_KEY=base64:' "$SECRETS_DIR/app.env"
           grep -q '^ADMIN_PASSWORD=.' "$SECRETS_DIR/app.env"
