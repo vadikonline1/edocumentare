@@ -1,11 +1,12 @@
 # Secretele și setările din .env sunt generate de env-init, dacă lipsesc, și scrise în volumul
 # „secrets”. Containerele le citesc la pornire, nu la creare. Nu trebuie setate manual.
+# Baza de date din Docker este PostgreSQL. Pe shared hosting rămâne ce setați în .env.
 
 x-app-env: &app-env
   environment:
-    DB_CONNECTION: mysql
-    DB_HOST: mysql
-    DB_PORT: 3306
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_PORT: 5432
     DB_DATABASE: edocumentare
     DB_USERNAME: edocumentare
   volumes:
@@ -32,7 +33,7 @@ services:
     depends_on:
       env-init:
         condition: service_completed_successfully
-      mysql:
+      postgres:
         condition: service_healthy
     restart: "no"
 
@@ -69,25 +70,25 @@ services:
       migrate:
         condition: service_completed_successfully
 
-  mysql:
-    image: mysql:8.4
+  postgres:
+    image: postgres:18-alpine
     environment:
-      MYSQL_DATABASE: edocumentare
-      MYSQL_USER: edocumentare
-      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
-      MYSQL_PASSWORD_FILE: /run/secrets/db_password
+      POSTGRES_DB: edocumentare
+      POSTGRES_USER: edocumentare
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
     depends_on:
       env-init:
         condition: service_completed_successfully
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h127.0.0.1 -uroot -p\"$$(cat /run/secrets/db_root_password)\""]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U edocumentare -d edocumentare"]
       interval: 5s
       timeout: 3s
       retries: 20
     volumes:
-      - mysql-data:/var/lib/mysql
+      # Din PostgreSQL 18, datele se montează la /var/lib/postgresql, nu la /var/lib/postgresql/data.
+      - postgres-data:/var/lib/postgresql
       - secrets:/run/secrets:ro
 
 volumes:
-  mysql-data:
+  postgres-data:
   secrets:
